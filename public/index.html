@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eaf1df">
+  <meta name="description" content="Mochy — góc tải xuống nhỏ xinh của bạn.">
+  <title>Mochy — Download corner</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Mochy trang chủ">mochy<span>.</span></a>
+    <a class="internal-link" href="/internal"><span aria-hidden="true">⌑</span> Internal</a>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">A LITTLE DOWNLOAD CORNER</p>
+        <h1>Find your<br><em>little things.</em></h1>
+        <p class="hero-sub">Một góc nhỏ gọn gàng để tìm những tệp bạn cần.</p>
+        <label class="searchbox">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Tìm tên file, danh mục..." autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="sun"></div><div class="leaf leaf-one"></div><div class="leaf leaf-two"></div>
+        <div class="mug"><div class="mug-heart">♥</div></div>
+        <div class="mug-handle"></div>
+        <span class="spark spark-one">✳</span><span class="spark spark-two">✦</span>
+      </div>
+    </section>
+
+    <section class="category-row" aria-label="Danh mục">
+      <button class="chip active" data-category="all">Tất cả</button>
+      <button class="chip" data-category="Ứng dụng">Ứng dụng</button>
+      <button class="chip" data-category="Game">Game</button>
+      <button class="chip" data-category="Tài liệu">Tài liệu</button>
+      <button class="chip" data-category="Khác">Khác</button>
+    </section>
+
+    <section class="section-heading">
+      <div><p class="eyebrow">THE COLLECTION</p><h2>Recently added <span>♡</span></h2></div>
+      <span class="count" id="count">0 files</span>
+    </section>
+    <section class="file-grid" id="files" aria-live="polite">
+      <div class="empty-state"><span>☁</span><h3>Chưa có file nào</h3><p>Những tệp mới sẽ xuất hiện ở đây.</p></div>
+    </section>
+    <footer><span>made with care</span><b>mochy.</b><span>☘</span></footer>
+  </main>
+</body>
+</html>
