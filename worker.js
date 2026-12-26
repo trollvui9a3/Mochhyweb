@@ -16,14 +16,12 @@ function json(data, status = 200, headers = {}) {
 function safeEqual(a, b) {
   a = String(a);
   b = String(b);
-
   if (a.length !== b.length) return false;
 
   let result = 0;
   for (let i = 0; i < a.length; i++) {
     result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
-
   return result === 0;
 }
 
@@ -45,7 +43,7 @@ async function sign(value, secret) {
   return btoa(String.fromCharCode(...new Uint8Array(signature)));
 }
 
-async function createSession(env, role = "admin") {
+async function createSession(env, role) {
   if (!env.SESSION_SECRET) {
     throw new Error("Thiếu SESSION_SECRET.");
   }
@@ -53,18 +51,19 @@ async function createSession(env, role = "admin") {
   const expires = Math.floor(Date.now() / 1000) + SESSION_DURATION;
   const payload = btoa(JSON.stringify({ role, expires }));
   const signature = await sign(payload, env.SESSION_SECRET);
-  const cookieName = role === "admin" ? COOKIE : MEMBER_COOKIE;
 
-  return `${cookieName}=${payload}.${signature}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DURATION}`;
+  const name = role === "admin" ? COOKIE : MEMBER_COOKIE;
+
+  return `${name}=${payload}.${signature}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DURATION}`;
 }
 
 async function checkSession(request, env, role) {
   if (!env.SESSION_SECRET) return false;
 
-  const cookieName = role === "admin" ? COOKIE : MEMBER_COOKIE;
+  const name = role === "admin" ? COOKIE : MEMBER_COOKIE;
   const cookie = request.headers.get("Cookie") || "";
   const match = cookie.match(
-    new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`)
+    new RegExp(`(?:^|;\\s*)${name}=([^;]+)`)
   );
 
   if (!match) return false;
@@ -102,12 +101,12 @@ function clearCookie(name) {
   return `${name}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
 }
 
-async function isAdmin(request, env) {
-  return checkSession(request, env, "admin");
+async function isAdmin(req, env) {
+  return checkSession(req, env, "admin");
 }
 
-async function isMember(request, env) {
-  return checkSession(request, env, "member");
+async function isMember(req, env) {
+  return checkSession(req, env, "member");
 }
 
 function cleanFile(row) {
@@ -125,9 +124,9 @@ function cleanFile(row) {
 }
 
 async function getFile(env, id) {
-  return env.DB.prepare("SELECT * FROM files WHERE id = ?")
-    .bind(id)
-    .first();
+  return env.DB.prepare(
+    "SELECT * FROM files WHERE id = ?"
+  ).bind(id).first();
 }
 
 async function redirectFile(env, id, visibility) {
@@ -151,7 +150,7 @@ export default {
     const method = request.method;
 
     try {
-      // PUBLIC FILES
+      // PUBLIC
       if (path === "/api/files" && method === "GET") {
         const result = await env.DB.prepare(
           "SELECT * FROM files WHERE visibility = 'public' ORDER BY createdAt DESC"
@@ -166,7 +165,7 @@ export default {
 
         if (
           !env.MOCHY_ADMIN_TOKEN ||
-          !safeEqual(String(body.token || ""), env.MOCHY_ADMIN_TOKEN)
+          !safeEqual(body.token || "", env.MOCHY_ADMIN_TOKEN)
         ) {
           return json({ error: "Mật khẩu không đúng." }, 401);
         }
@@ -196,7 +195,7 @@ export default {
 
         if (
           !env.MOCHY_MEMBER_CODE ||
-          !safeEqual(String(body.code || ""), env.MOCHY_MEMBER_CODE)
+          !safeEqual(body.code || "", env.MOCHY_MEMBER_CODE)
         ) {
           return json({ error: "Mã mở khóa không đúng." }, 401);
         }
@@ -232,7 +231,7 @@ export default {
         return json(result.results.map(cleanFile));
       }
 
-      // ADMIN FILE MANAGEMENT
+      // ADMIN FILE LIST
       if (path === "/api/admin/files" && method === "GET") {
         if (!await isAdmin(request, env)) {
           return json({ error: "Không có quyền." }, 401);
@@ -257,6 +256,7 @@ export default {
         return json(result.results.map(cleanFile));
       }
 
+      // ADD FILE
       if (path === "/api/admin/files" && method === "POST") {
         if (!await isAdmin(request, env)) {
           return json({ error: "Không có quyền." }, 401);
@@ -274,9 +274,7 @@ export default {
         }
 
         if (!/^https?:\/\//i.test(externalUrl)) {
-          return json({
-            error: "Hiện chỉ hỗ trợ thêm tệp bằng liên kết HTTPS/HTTP. Upload trực tiếp chưa được bật."
-          }, 400);
+          return json({ error: "Liên kết tải không hợp lệ." }, 400);
         }
 
         if (!["public", "members", "internal"].includes(visibility)) {
@@ -299,6 +297,7 @@ export default {
         return json({ success: true, id });
       }
 
+      // DELETE FILE
       if (path.startsWith("/api/admin/files/") && method === "DELETE") {
         if (!await isAdmin(request, env)) {
           return json({ error: "Không có quyền." }, 401);
@@ -306,14 +305,14 @@ export default {
 
         const id = path.split("/").pop();
 
-        await env.DB.prepare("DELETE FROM files WHERE id = ?")
-          .bind(id)
-          .run();
+        await env.DB.prepare(
+          "DELETE FROM files WHERE id = ?"
+        ).bind(id).run();
 
         return json({ success: true });
       }
 
-      // PUBLIC DOWNLOAD
+      // DOWNLOAD
       if (path.startsWith("/download/") && method === "GET") {
         return redirectFile(env, path.split("/").pop(), "public");
       }
@@ -322,7 +321,6 @@ export default {
         return redirectFile(env, path.split("/").pop(), "public");
       }
 
-      // MEMBER DOWNLOAD
       if (path.startsWith("/member-download/") && method === "GET") {
         if (!await isMember(request, env)) {
           return new Response("Hãy mở khóa khu Members.", { status: 401 });
@@ -331,7 +329,6 @@ export default {
         return redirectFile(env, path.split("/").pop(), "members");
       }
 
-      // INTERNAL DOWNLOAD
       if (path.startsWith("/internal-download/") && method === "GET") {
         if (!await isAdmin(request, env)) {
           return new Response("Không có quyền.", { status: 401 });
