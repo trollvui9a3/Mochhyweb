@@ -1,45 +1,158 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Members — Mochy</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/members.js" defer></script>
+
+  <style>
+    .members-page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font: inherit;
+    }
+
+    .members-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 6%;
+    }
+
+    .members-topbar a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .members-main {
+      width: min(440px, calc(100% - 36px));
+      margin: auto;
+      padding: 55px 0;
+    }
+
+    .members-panel {
+      padding: 32px;
+      border: 1px solid var(--border, rgba(128,128,128,.2));
+      border-radius: 24px;
+      background: var(--card, rgba(128,128,128,.06));
+      box-sizing: border-box;
+      animation: members-enter .65s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    .members-panel h1 {
+      margin: 0 0 9px;
+      font-size: 30px;
+      letter-spacing: -1px;
+    }
+
+    .members-panel p {
+      opacity: .65;
+      line-height: 1.6;
+    }
+
+    .members-form {
+      display: grid;
+      gap: 14px;
+      margin-top: 25px;
+    }
+
+    .members-form input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 15px;
+      border-radius: 12px;
+      border: 1px solid var(--border, rgba(128,128,128,.25));
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      box-sizing: border-box;
+    }
+
+    .members-form button,
+    .members-logout {
+      min-height: 46px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+
+    .members-files {
+      width: 100%;
+      display: grid;
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .members-files .file-card {
+      padding: 18px;
+      border-radius: 15px;
+      border: 1px solid var(--border, rgba(128,128,128,.2));
+      animation: members-enter .55s ease both;
+    }
+
+    .members-files a {
+      display: inline-block;
+      margin-top: 10px;
+    }
+
+    #member-message {
+      min-height: 20px;
+      font-size: 13px;
+    }
+
+    @keyframes members-enter {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .members-panel { padding: 25px 20px; }
+      .members-topbar { padding: 18px 22px; }
+    }
+  </style>
 </head>
+
 <body>
-  <header class="topbar">
-    <a class="brand" href="/">mochy.</a>
-    <a class="internal-link" href="/">Trang chủ</a>
-  </header>
+  <div class="members-page">
+    <header class="members-topbar">
+      <a href="/" class="brand">mochy.</a>
+      <a href="/">Trang chủ</a>
+    </header>
 
-  <main class="admin-shell">
-    <section class="login-card" id="member-login">
-      <h1>Members</h1>
-      <p>Nhập mã thành viên để mở khóa.</p>
-
-      <form id="member-form">
-        <input
-          id="member-code"
-          type="password"
-          placeholder="Mã mở khóa"
-          autocomplete="current-password"
-          required
-        >
-        <button type="submit">Mở khóa</button>
-      </form>
-
-      <p id="member-message"></p>
-    </section>
-
-    <section class="dashboard" id="member-dashboard" hidden>
-      <div class="dashboard-header">
+    <main class="members-main">
+      <section class="members-panel" id="member-login">
         <h1>Members</h1>
-        <button id="member-logout" type="button">Đăng xuất</button>
-      </div>
+        <p>Khu vực dành riêng cho thành viên.</p>
 
-      <div class="file-grid" id="member-files"></div>
-    </section>
-  </main>
+        <form class="members-form" id="member-form">
+          <input
+            id="member-code"
+            type="password"
+            placeholder="Nhập mã thành viên"
+            autocomplete="current-password"
+            required
+          >
+          <button type="submit">Mở khóa</button>
+        </form>
+
+        <p id="member-message"></p>
+      </section>
+
+      <section class="members-panel" id="member-dashboard" hidden>
+        <h1>Members</h1>
+        <p>Thư viện dành cho thành viên.</p>
+        <button class="members-logout" id="member-logout" type="button">
+          Đăng xuất
+        </button>
+        <div class="members-files" id="member-files"></div>
+      </section>
+    </main>
+  </div>
 </body>
 </html>
