@@ -1,241 +1,239 @@
-const loginSection = document.getElementById("member-login");
-const dashboard = document.getElementById("member-dashboard");
+const filesEl = document.querySelector("#member-files");
+const searchEl = document.querySelector("#search");
+const countEl = document.querySelector("#count");
 
-const form = document.getElementById("member-form");
-const codeInput = document.getElementById("member-code");
-const submitButton = document.getElementById("member-submit");
-const message = document.getElementById("member-message");
-
-const filesContainer = document.getElementById("member-files");
-const searchInput = document.getElementById("search");
-const countElement = document.getElementById("count");
+const loginEl = document.querySelector("#member-login");
+const dashboardEl = document.querySelector("#member-dashboard");
+const formEl = document.querySelector("#member-form");
+const codeEl = document.querySelector("#member-code");
+const messageEl = document.querySelector("#member-message");
+const submitEl = document.querySelector("#member-submit");
 
 const logoutButtons = [
-  document.getElementById("member-logout"),
-  document.getElementById("member-logout-login")
+document.querySelector("#member-logout"),
+document.querySelector("#member-logout-login")
 ];
 
-let files = [];
-let currentCategory = "all";
-let keyword = "";
+let allFiles = [];
+let activeCategory = "all";
+
+function formatSize(bytes) {
+if (!bytes) return "";
+const units = ["B", "KB", "MB", "GB"];
+let n = bytes, i = 0;
+
+while (n >= 1024 && i < units.length - 1) {
+n /= 1024;
+i++;
+}
+
+return "${n.toFixed(i ? 1 : 0)} ${units[i]}";
+}
+
+function escapeHtml(value = "") {
+return String(value).replace(/[&<>"']/g, c => ({
+"&": "&",
+"<": "<",
+">": ">",
+'"': """,
+"'": "'"
+}[c]));
+}
 
 async function api(url, options = {}) {
-  const response = await fetch(url, {
-    credentials: "same-origin",
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers
-    }
-  });
+const response = await fetch(url, {
+credentials: "same-origin",
+...options,
+headers: {
+"Content-Type": "application/json",
+...options.headers
+}
+});
 
-  const data = await response.json().catch(() => ({}));
+const data = await response.json().catch(() => ({}));
 
-  if (!response.ok) {
-    throw new Error(data.error || data.message || "Có lỗi xảy ra.");
-  }
-
-  return data;
+if (!response.ok) {
+throw new Error(data.error || data.message || "Có lỗi xảy ra.");
 }
 
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-function formatSize(size) {
-  const n = Number(size);
-
-  if (!n || n <= 0) return "";
-  if (n < 1024) return n + " B";
-  if (n < 1024 ** 2) return (n / 1024).toFixed(1) + " KB";
-  if (n < 1024 ** 3) return (n / 1024 ** 2).toFixed(1) + " MB";
-
-  return (n / 1024 ** 3).toFixed(2) + " GB";
+return data;
 }
 
 function showLogin() {
-  loginSection.hidden = false;
-  dashboard.hidden = true;
-  files = [];
-  filesContainer.innerHTML = "";
+loginEl.hidden = false;
+dashboardEl.hidden = true;
+allFiles = [];
+filesEl.innerHTML = "";
 }
 
 function showDashboard() {
-  loginSection.hidden = true;
-  dashboard.hidden = false;
+loginEl.hidden = true;
+dashboardEl.hidden = false;
 }
 
 function setMessage(text, error = true) {
-  message.textContent = text;
-  message.style.color = error ? "#a34b3d" : "#43845c";
+messageEl.textContent = text;
+messageEl.style.color = error ? "#a34b3d" : "#43845c";
+}
+
+function render() {
+const term = searchEl.value.trim().toLocaleLowerCase("vi");
+
+const shown = allFiles.filter(file => {
+const matchesCategory =
+activeCategory === "all" ||
+file.category === activeCategory;
+
+const text = `${file.title} ${file.description} ${file.category} ${file.originalName}`
+  .toLocaleLowerCase("vi");
+
+return matchesCategory && text.includes(term);
+
+});
+
+countEl.textContent = "${shown.length} files";
+
+if (!shown.length) {
+filesEl.innerHTML = " <div class="empty-state"> <span>☁</span> <h3>Không tìm thấy file</h3> <p>Thử từ khóa hoặc danh mục khác nhé.</p> </div>";
+return;
+}
+
+filesEl.innerHTML = shown.map(file => `
+<article class="file-card">
+<div class="file-icon" aria-hidden="true">${
+file.category === "Game" ? "♟" :
+file.category === "Tài liệu" ? "▤" :
+file.category === "Ứng dụng" ? "✿" : "▧"
+}</div>
+
+  <h3>${escapeHtml(file.title)}</h3>
+
+  <p>${escapeHtml(file.description || file.originalName)}</p>
+
+  <div class="file-meta">
+    <span>${escapeHtml(file.category || "Khác")}</span>
+    <span>${formatSize(file.size)}</span>
+  </div>
+
+  <div class="card-actions">
+    <a class="download-btn"
+       href="/member-download/${encodeURIComponent(file.id)}">
+      ↓ Tải file
+    </a>
+  </div>
+</article>
+
+`).join("");
 }
 
 async function loadFiles() {
-  countElement.textContent = "Đang tải...";
+try {
+const response = await api("/api/member/files");
 
-  try {
-    const data = await api("/api/member/files");
+allFiles = Array.isArray(response)
+  ? response
+  : response.files || [];
 
-    files = Array.isArray(data) ? data : data.files || [];
+render();
 
-    renderFiles();
-  } catch (error) {
-    countElement.textContent = "Không tải được tệp";
-    filesContainer.textContent = error.message;
-  }
+} catch (error) {
+filesEl.innerHTML = " <div class="empty-state"> <h3>Chưa kết nối được máy chủ</h3> <p>${escapeHtml(error.message)}</p> </div>";
+}
 }
 
-function renderFiles() {
-  const filtered = files.filter(file => {
-    const category = file.category || "Khác";
+formEl.addEventListener("submit", async event => {
+event.preventDefault();
 
-    const matchCategory =
-      currentCategory === "all" ||
-      category === currentCategory;
+const code = codeEl.value.trim();
+if (!code) return;
 
-    const text = [
-      file.name,
-      file.description,
-      file.category
-    ].join(" ").toLowerCase();
+submitEl.disabled = true;
+submitEl.textContent = "Đang đăng nhập...";
+setMessage("");
 
-    return matchCategory && text.includes(keyword);
-  });
+try {
+await api("/api/member/login", {
+method: "POST",
+body: JSON.stringify({ code })
+});
 
-  countElement.textContent = `${filtered.length} tệp`;
+codeEl.value = "";
+searchEl.value = "";
+activeCategory = "all";
 
-  if (!filtered.length) {
-    filesContainer.innerHTML = "<p>Không tìm thấy tệp phù hợp.</p>";
-    return;
-  }
+document.querySelectorAll(".chip").forEach(button => {
+  button.classList.toggle(
+    "active",
+    button.dataset.category === "all"
+  );
+});
 
-  filesContainer.innerHTML = filtered.map(file => {
-    const name = escapeHtml(file.name || "Tệp không tên");
-    const category = escapeHtml(file.category || "Khác");
-    const description = escapeHtml(file.description || "");
-    const size = formatSize(file.size);
+showDashboard();
+await loadFiles();
 
-    return `
-      <article class="file-card">
-        <div class="file-icon">✦</div>
-
-        <div class="file-meta">
-          <h3>${name}</h3>
-          <p>${category}${size ? " · " + escapeHtml(size) : ""}</p>
-          ${description ? `<p>${description}</p>` : ""}
-        </div>
-
-        <div class="card-actions">
-          <a
-            class="download-btn"
-            href="/member-download/${encodeURIComponent(file.id)}"
-          >
-            Tải xuống
-          </a>
-        </div>
-      </article>
-    `;
-  }).join("");
+} catch (error) {
+setMessage(error.message);
+} finally {
+submitEl.disabled = false;
+submitEl.textContent = "Đăng nhập";
 }
-
-form.addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const code = codeInput.value.trim();
-
-  if (!code) return;
-
-  submitButton.disabled = true;
-  submitButton.textContent = "Đang đăng nhập...";
-  setMessage("");
-
-  try {
-    await api("/api/member/login", {
-      method: "POST",
-      body: JSON.stringify({ code })
-    });
-
-    codeInput.value = "";
-    keyword = "";
-    currentCategory = "all";
-    searchInput.value = "";
-
-    document.querySelectorAll(".chip").forEach(chip => {
-      chip.classList.toggle(
-        "active",
-        chip.dataset.category === "all"
-      );
-    });
-
-    showDashboard();
-    await loadFiles();
-
-  } catch (error) {
-    setMessage(error.message);
-  } finally {
-    submitButton.disabled = false;
-    submitButton.textContent = "Đăng nhập";
-  }
 });
 
 async function logout() {
-  logoutButtons.forEach(button => {
-    if (button) button.disabled = true;
-  });
+logoutButtons.forEach(button => {
+if (button) button.disabled = true;
+});
 
-  try {
-    await api("/api/member/logout", {
-      method: "POST",
-      body: JSON.stringify({})
-    });
+try {
+await api("/api/member/logout", {
+method: "POST",
+body: JSON.stringify({})
+});
 
-    showLogin();
-    setMessage("Đã đăng xuất.", false);
+showLogin();
+setMessage("Đã đăng xuất.", false);
 
-  } catch (error) {
-    setMessage(error.message);
-  } finally {
-    logoutButtons.forEach(button => {
-      if (button) button.disabled = false;
-    });
-  }
+} catch (error) {
+setMessage(error.message);
+} finally {
+logoutButtons.forEach(button => {
+if (button) button.disabled = false;
+});
+}
 }
 
 logoutButtons.forEach(button => {
-  button?.addEventListener("click", logout);
+button?.addEventListener("click", logout);
 });
 
-searchInput.addEventListener("input", event => {
-  keyword = event.target.value.trim().toLowerCase();
-  renderFiles();
-});
+searchEl.addEventListener("input", render);
 
 document.querySelectorAll(".chip").forEach(button => {
-  button.addEventListener("click", () => {
-    currentCategory = button.dataset.category;
+button.addEventListener("click", () => {
+document.querySelector(".chip.active")?.classList.remove("active");
+button.classList.add("active");
 
-    document.querySelectorAll(".chip").forEach(chip => {
-      chip.classList.toggle("active", chip === button);
-    });
+activeCategory = button.dataset.category;
+render();
 
-    renderFiles();
-  });
+});
+});
+
+document.addEventListener("keydown", event => {
+if (event.key === "/" && document.activeElement !== searchEl) {
+event.preventDefault();
+searchEl.focus();
+}
 });
 
 async function checkSession() {
-  try {
-    await api("/api/member/me");
-    showDashboard();
-    await loadFiles();
-  } catch {
-    showLogin();
-  }
+try {
+await api("/api/member/me");
+showDashboard();
+await loadFiles();
+} catch {
+showLogin();
+}
 }
 
 checkSession();
