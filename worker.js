@@ -250,19 +250,15 @@ export default {
       }
 
       if (path === "/internal") {
-        if (!await isAdmin(request, env)) {
-          return Response.redirect(new URL("/internal.html", request.url), 302);
-        }
-
-        return env.ASSETS.fetch(
-          new Request(new URL("/internal.html", request.url))
-        );
-      }
+          return env.ASSETS.fetch(
+            new Request(new URL("/internal.html", request.url))
+  );
+}
 
       return env.ASSETS.fetch(request);
 
-    } catch (error) {
-      return json({ error: "Lỗi máy chủ.", detail: error.message }, 500);
-    }
-  }
+       } catch (error) {
+         return json({ error: "Lỗi máy chủ.", detail: error.message }, 500);
+}
+}
 };
