@@ -56,7 +56,9 @@ async function loadAdminFiles() {
   adminFiles.innerHTML = files.map(file => `
     <article class="admin-file">
       <div class="admin-file-info"><b>${esc(file.title)}</b><small>${esc(file.originalName)} · ${esc(file.category)}</small></div>
-      <span class="visibility ${file.visibility === "internal" ? "private" : ""}">${file.visibility === "internal" ? "Internal" : "Public"}</span>
+      <span class="visibility ${file.visibility !== "public" ? "private" : ""}">
+  ${file.visibility === "internal" ? "Internal" : file.visibility === "members" ? "Members" : "Public"}
+</span>
       <button class="delete-btn" data-delete="${esc(file.id)}">Xóa</button>
     </article>`).join("");
   adminFiles.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", async () => {
