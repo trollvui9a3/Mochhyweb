@@ -38,7 +38,13 @@
           <label>Tiêu đề<input name="title" placeholder="Tên hiển thị"></label>
           <label>Danh mục<select name="category"><option>Khác</option><option>Ứng dụng</option><option>Game</option><option>Tài liệu</option></select></label>
           <label class="full">Mô tả<input name="description" placeholder="Mô tả ngắn (không bắt buộc)"></label>
-          <label>Phân quyền<select name="visibility"><option value="public">Public — mọi người xem</option><option value="internal">Internal — chỉ chủ web</option></select></label>
+          <label>Phân quyền
+  <select name="visibility">
+    <option value="public">Public — mọi người xem</option>
+    <option value="members">Members — thành viên đã mở khóa</option>
+    <option value="internal">Internal — chỉ chủ web</option>
+  </select>
+          </label>
           <label>File tải lên<input name="file" type="file"></label>
           <label class="full">Link ngoài / link trung gian (không bắt buộc)<input name="externalUrl" type="url" placeholder="https://..."></label>
         </div>
