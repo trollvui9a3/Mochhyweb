@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mochy",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-26",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/download/*",
+      "/go/*",
+      "/internal",
+      "/internal-download/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mochy-db",
+      "database_id": "1bdc69bd-333d-47bc-aabf-c2d576658550"
+    }
+  ]
+}

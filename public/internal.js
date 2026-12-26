@@ -18,7 +18,7 @@ function showDashboard() {
 async function checkSession() {
   const response = await fetch("/api/me");
   const data = await response.json();
-  if (data.isAdmin) showDashboard();
+  if (data.admin) showDashboard();
 }
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -36,7 +36,7 @@ loginForm.addEventListener("submit", async event => {
 });
 uploadForm.addEventListener("submit", async event => {
   event.preventDefault();
-  uploadMessage.textContent = "Đang tải file lên...";
+  uploadMessage.textContent = "Đang thêm liên kết...";
   const response = await fetch("/api/admin/files", { method: "POST", body: new FormData(uploadForm) });
   const data = await response.json();
   if (!response.ok) { uploadMessage.textContent = data.error || "Tải lên thất bại."; return; }
