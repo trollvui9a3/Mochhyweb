@@ -1,139 +1,180 @@
 
-const login = document.getElementById("member-login");
-const dashboard = document.getElementById("member-dashboard");
-const form = document.getElementById("member-form");
-const codeInput = document.getElementById("member-code");
-const message = document.getElementById("member-message");
-const filesBox = document.getElementById("member-files");
-const logoutBtn = document.getElementById("member-logout");
-const logoutLoginBtn = document.getElementById("member-logout-login");
-const searchInput = document.getElementById("search");
-const count = document.getElementById("count");
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5e9c8">
+  <meta name="description" content="Mochy Premium — góc tải xuống dành riêng cho thành viên.">
+  <title>Mochy — Premium</title>
+  <link rel="stylesheet" href="/style.css">
 
-let files = [];
-let category = "all";
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
-  })[c]);
-}
-
-function showDashboard() {
-  login.hidden = true;
-  dashboard.hidden = false;
-}
-
-function showLogin() {
-  dashboard.hidden = true;
-  login.hidden = false;
-}
-
-async function loadFiles() {
-  filesBox.innerHTML = '<p class="muted">Đang tải...</p>';
-
-  try {
-    const response = await fetch("/api/member/files");
-
-    if (!response.ok) throw new Error("Không thể tải danh sách.");
-
-    files = await response.json();
-    renderFiles();
-  } catch (error) {
-    filesBox.innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
-  }
-}
-
-function renderFiles() {
-  const keyword = searchInput.value.toLowerCase();
-
-  const filtered = files.filter(file => {
-    const matchCategory = category === "all" || file.category === category;
-    const matchSearch = `${file.title} ${file.description} ${file.category}`
-      .toLowerCase().includes(keyword);
-
-    return matchCategory && matchSearch;
-  });
-
-  count.textContent = `${filtered.length} files`;
-
-  filesBox.innerHTML = filtered.length ? filtered.map(file => `
-    <article class="file-card">
-      <div class="file-card-content">
-        <span class="muted">${escapeHtml(file.category || "Tài liệu")}</span>
-        <h3>${escapeHtml(file.title)}</h3>
-        <p>${escapeHtml(file.description || "")}</p>
-      </div>
-      <div class="card-actions">
-        <a class="download-btn" href="/member-download/${encodeURIComponent(file.id)}">
-          Tải xuống
-        </a>
-      </div>
-    </article>
-  `).join("") : '<div class="empty-state">Không tìm thấy tệp.</div>';
-}
-
-async function logout() {
-  await fetch("/api/member/logout", { method: "POST" });
-  files = [];
-  codeInput.value = "";
-  message.textContent = "";
-  filesBox.innerHTML = "";
-  showLogin();
-}
-
-form.addEventListener("submit", async event => {
-  event.preventDefault();
-  message.textContent = "Đang xác thực...";
-
-  try {
-    const response = await fetch("/api/member/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: codeInput.value })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) throw new Error(data.error || "Đăng nhập thất bại.");
-
-    codeInput.value = "";
-    message.textContent = "";
-    showDashboard();
-    await loadFiles();
-  } catch (error) {
-    message.textContent = error.message;
-  }
-});
-
-logoutBtn.addEventListener("click", logout);
-logoutLoginBtn.addEventListener("click", logout);
-searchInput.addEventListener("input", renderFiles);
-
-document.querySelectorAll(".category-row .chip").forEach(button => {
-  button.addEventListener("click", () => {
-    category = button.dataset.category;
-    document.querySelectorAll(".category-row .chip")
-      .forEach(item => item.classList.toggle("active", item === button));
-    renderFiles();
-  });
-});
-
-async function checkSession() {
-  try {
-    const response = await fetch("/api/member/me");
-    const data = await response.json();
-
-    if (response.ok && data.member) {
-      showDashboard();
-      await loadFiles();
-    } else {
-      showLogin();
+  <style>
+    .premium-tag {
+      display: inline-block;
+      padding: 5px 12px;
+      border: 1px solid #d2ad55;
+      border-radius: 30px;
+      color: #76551c;
+      background: linear-gradient(110deg, #f6e3a5, #fff7d9, #d7b45d);
+      background-size: 200% 100%;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      animation: goldshine 5s linear infinite;
     }
-  } catch {
-    showLogin();
-  }
-}
 
-checkSession();
+    @keyframes goldshine {
+      to { background-position: -200% 0; }
+    }
+
+    .premium-card {
+      margin-bottom: 24px;
+      padding: 22px;
+      border: 1px solid #dfc77f;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #fffdf6, #fff8e8);
+    }
+
+    .premium-card h2 { margin: 10px 0 6px; }
+
+    .premium-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .premium-form input {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 14px;
+      border: 1px solid #dfc77f;
+      border-radius: 12px;
+      font: inherit;
+    }
+
+    .premium-form button,
+    .premium-logout {
+      padding: 11px 17px;
+      border: 1px solid #c9a64d;
+      border-radius: 12px;
+      color: #674b19;
+      background: linear-gradient(120deg, #e4c36e, #fff0bd, #d3ad51);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .premium-logout { background: #fff8e8; }
+
+    #member-files .file-card {
+      border-color: #ddc47d;
+      box-shadow: 0 5px 18px #b18a3912;
+    }
+
+    #member-files .file-card:hover {
+      border-color: #c29b3e;
+      box-shadow: 0 10px 25px #b18a3930;
+    }
+
+    #member-files .download-btn {
+      color: #674b19;
+      border: 1px solid #c9a64d;
+      background: linear-gradient(120deg, #e4c36e, #fff0bd, #d3ad51);
+    }
+
+    .premium-message {
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    [hidden] { display: none !important; }
+  </style>
+</head>
+
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Mochy trang chủ">mochy<span>.</span></a>
+    <a class="internal-link" href="/internal"><span aria-hidden="true">⌑</span> Internal</a>
+    <a class="internal-link" href="/">Public</a>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="premium-tag">✦ PREMIUM MEMBER ✦</span></p>
+        <h1>Find your<br><em>golden things.</em></h1>
+        <p class="hero-sub">Không gian tải xuống dành riêng cho thành viên MOCHY.</p>
+        <label class="searchbox">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Tìm tên file, danh mục..." autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+      </div>
+
+      <div class="hero-art" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="leaf leaf-one"></div>
+        <div class="leaf leaf-two"></div>
+        <div class="mug"><div class="mug-heart">♥</div></div>
+        <div class="mug-handle"></div>
+        <span class="spark spark-one">✳</span>
+        <span class="spark spark-two">✦</span>
+      </div>
+    </section>
+
+    <section id="member-login" class="premium-card">
+      <span class="premium-tag">✦ MEMBER ACCESS ✦</span>
+      <h2>Đăng nhập Premium</h2>
+      <p>Nhập mã thành viên để mở khóa kho tệp.</p>
+
+      <form id="member-form" class="premium-form">
+        <input id="member-code" type="password" placeholder="Mã thành viên..." autocomplete="current-password" required>
+        <button id="member-submit" type="submit">Đăng nhập</button>
+        <button id="member-logout-login" type="button" class="premium-logout">Đăng xuất</button>
+      </form>
+
+      <p id="member-message" class="premium-message"></p>
+    </section>
+
+    <section id="member-dashboard" hidden>
+      <section class="category-row" aria-label="Danh mục">
+        <button class="chip active" data-category="all">Tất cả</button>
+        <button class="chip" data-category="Ứng dụng">Ứng dụng</button>
+        <button class="chip" data-category="Game">Game</button>
+        <button class="chip" data-category="Tài liệu">Tài liệu</button>
+        <button class="chip" data-category="Khác">Khác</button>
+      </section>
+
+      <section class="section-heading">
+        <div>
+          <p class="eyebrow"><span class="premium-tag">THE PREMIUM COLLECTION</span></p>
+          <h2>Recently added <span>♡</span></h2>
+        </div>
+        <div>
+          <span class="count" id="count">0 files</span>
+          <button id="member-logout" type="button" class="premium-logout">Đăng xuất</button>
+        </div>
+      </section>
+
+      <section class="file-grid" id="member-files" aria-live="polite">
+        <div class="empty-state">
+          <span>☁</span>
+          <h3>Chưa có file nào</h3>
+          <p>Những tệp mới sẽ xuất hiện ở đây.</p>
+        </div>
+      </section>
+    </section>
+
+    <footer>
+      <span>made with care</span>
+      <b>mochy.</b>
+      <span>☘</span>
+    </footer>
+  </main>
+
+  <script src="/transition.js" defer></script>
+  <script src="/members.js" defer></script>
+</body>
+</html>
