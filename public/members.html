@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Members — Mochy</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/members.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">mochy.</a>
+    <a class="internal-link" href="/">Trang chủ</a>
+  </header>
+
+  <main class="admin-shell">
+    <section class="login-card" id="member-login">
+      <h1>Members</h1>
+      <p>Nhập mã thành viên để mở khóa.</p>
+
+      <form id="member-form">
+        <input
+          id="member-code"
+          type="password"
+          placeholder="Mã mở khóa"
+          autocomplete="current-password"
+          required
+        >
+        <button type="submit">Mở khóa</button>
+      </form>
+
+      <p id="member-message"></p>
+    </section>
+
+    <section class="dashboard" id="member-dashboard" hidden>
+      <div class="dashboard-header">
+        <h1>Members</h1>
+        <button id="member-logout" type="button">Đăng xuất</button>
+      </div>
+
+      <div class="file-grid" id="member-files"></div>
+    </section>
+  </main>
+</body>
+</html>
