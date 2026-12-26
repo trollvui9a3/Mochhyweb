@@ -1,33 +1,28 @@
-
 <!doctype html>
 <html lang="vi">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eaf1df">
-  <meta name="description" content="Mochy Premium — Member collection.">
-  <title>Mochy — Premium</title>
+  <title>Mochy — Premium Members</title>
   <link rel="stylesheet" href="/style.css">
+
   <style>
     .premium-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
+      display: inline-block;
       margin: 12px 0;
-      padding: 7px 14px;
-      border: 1px solid rgba(190, 145, 35, .35);
+      padding: 7px 15px;
+      border: 1px solid rgba(190,145,35,.3);
       border-radius: 30px;
-      color: #b88a20;
-      background: linear-gradient(110deg,#fff4c4,#e7bd52,#fff1b0,#c99524);
+      background: linear-gradient(110deg,#fff2ae,#c58d18,#fff8cf,#d6a52d);
       background-size: 250% auto;
+      color: transparent;
       -webkit-background-clip: text;
       background-clip: text;
-      -webkit-text-fill-color: transparent;
-      animation: premium-shine 4s linear infinite;
       font-size: 11px;
       font-weight: 900;
       letter-spacing: 2px;
-      position: relative;
+      animation: premium-shine 4s linear infinite;
     }
 
     @keyframes premium-shine {
@@ -36,11 +31,11 @@
 
     .premium-panel {
       max-width: 430px;
-      margin: 65px auto;
+      margin: 55px auto;
       padding: 30px;
+      border: 1px solid rgba(190,145,35,.25);
       border-radius: 24px;
       background: rgba(255,255,255,.45);
-      border: 1px solid rgba(190,145,35,.25);
       box-sizing: border-box;
       animation: premium-enter .7s cubic-bezier(.2,.8,.2,1) both;
     }
@@ -49,26 +44,38 @@
       width: 100%;
       box-sizing: border-box;
       padding: 14px;
-      border-radius: 14px;
-      border: 1px solid rgba(100,100,100,.2);
-      background: rgba(255,255,255,.6);
-      font: inherit;
       margin: 15px 0;
+      border: 1px solid rgba(100,100,100,.2);
+      border-radius: 14px;
+      background: rgba(255,255,255,.65);
+      font: inherit;
     }
 
-    .premium-panel button {
-      cursor: pointer;
+    .member-auth-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .member-auth-actions button {
+      flex: 1;
+      min-width: 0;
+      padding: 13px 8px;
+      border-radius: 14px;
       font: inherit;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .premium-login-btn {
-      width: 100%;
-      padding: 13px;
       border: 0;
-      border-radius: 14px;
-      background: #d7b45c;
-      color: #fff;
-      font-weight: 700;
+      background: #d3ad4e;
+      color: white;
+    }
+
+    .premium-logout {
+      border: 1px solid rgba(190,145,35,.4);
+      background: transparent;
+      color: #a77c1c;
     }
 
     .premium-error {
@@ -78,22 +85,9 @@
 
     .premium-heading {
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .premium-heading .premium-label {
-      margin: 0;
-    }
-
-    .premium-logout {
-      padding: 9px 15px;
-      border: 1px solid rgba(190,145,35,.35);
-      border-radius: 20px;
-      background: transparent;
-      color: #a77c1c;
     }
 
     .premium-files .file-card {
@@ -105,49 +99,91 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    [hidden] { display: none !important; }
+    [hidden] {
+      display: none !important;
+    }
 
     @media(max-width:600px) {
-      .premium-panel { margin: 35px auto; padding: 23px; }
+      .premium-panel {
+        margin: 35px auto;
+        padding: 23px;
+      }
     }
   </style>
 </head>
+
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Mochy trang chủ">mochy<span>.</span></a>
+    <a class="brand" href="/" aria-label="Mochy trang chủ">
+      mochy<span>.</span>
+    </a>
     <a class="internal-link" href="/">Trang chủ</a>
   </header>
 
   <main class="shell">
+
+    <!-- ĐĂNG NHẬP -->
     <section id="member-login" class="premium-panel">
       <p class="eyebrow">A LITTLE DOWNLOAD CORNER</p>
+
       <h1>Welcome to<br><em>your collection.</em></h1>
+
       <div class="premium-label">✦ MOCHY PREMIUM ✦</div>
-      <p class="hero-sub">Không gian tải xuống dành riêng cho thành viên.</p>
+
+      <p class="hero-sub">
+        Không gian tải xuống dành riêng cho thành viên.
+      </p>
 
       <form id="member-form">
-        <input id="member-code" type="password"
+        <input
+          id="member-code"
+          type="password"
           placeholder="Nhập mã thành viên"
-          autocomplete="current-password" required>
-        <button class="premium-login-btn" type="submit">Mở khóa Premium</button>
+          autocomplete="current-password"
+          required
+        >
+
+        <div class="member-auth-actions">
+          <button class="premium-login-btn" type="submit">
+            Đăng nhập
+          </button>
+
+          <button class="premium-logout" id="member-logout" type="button">
+            Đăng xuất
+          </button>
+        </div>
       </form>
+
       <p id="member-message" class="premium-error"></p>
     </section>
 
+    <!-- THƯ VIỆN PREMIUM -->
     <div id="member-dashboard" hidden>
+
       <section class="hero">
         <div class="hero-copy">
           <p class="eyebrow">A LITTLE DOWNLOAD CORNER</p>
+
           <h1>Find your<br><em>premium things.</em></h1>
+
           <div class="premium-label">✦ MOCHY PREMIUM ✦</div>
-          <p class="hero-sub">Bộ sưu tập riêng dành cho thành viên.</p>
+
+          <p class="hero-sub">
+            Bộ sưu tập riêng dành cho thành viên.
+          </p>
+
           <label class="searchbox">
             <span aria-hidden="true">⌕</span>
-            <input id="search" type="search"
-              placeholder="Tìm tên file, danh mục..." autocomplete="off">
+            <input
+              id="search"
+              type="search"
+              placeholder="Tìm tên file, danh mục..."
+              autocomplete="off"
+            >
             <kbd>/</kbd>
           </label>
         </div>
+
         <div class="hero-art" aria-hidden="true">
           <div class="sun"></div>
           <div class="leaf leaf-one"></div>
@@ -172,19 +208,27 @@
           <p class="eyebrow">PREMIUM COLLECTION</p>
           <h2>Recently added <span>✦</span></h2>
         </div>
-        <div class="premium-heading">
-          <span class="count" id="count">0 files</span>
-          <button class="premium-logout" id="member-logout">Đăng xuất</button>
-        </div>
+
+        <span class="count" id="count">0 files</span>
       </section>
 
-      <section class="file-grid premium-files" id="member-files" aria-live="polite">
+      <section
+        class="file-grid premium-files"
+        id="member-files"
+        aria-live="polite"
+      >
         <div class="empty-state">
-          <span>☁</span><h3>Đang tải...</h3>
+          <span>☁</span>
+          <h3>Đang tải...</h3>
         </div>
       </section>
 
-      <footer><span>made with care</span><b>mochy.</b><span>✦</span></footer>
+      <footer>
+        <span>made with care</span>
+        <b>mochy.</b>
+        <span>✦</span>
+      </footer>
+
     </div>
   </main>
 
