@@ -4,108 +4,131 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#faf8f5">
-  <title>MOCHY PREMIUM</title>
+  <title>MOCHY — Premium</title>
+
   <link rel="stylesheet" href="/style.css">
 
   <style>
+    /* Premium gold theme */
     .premium-label {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 8px 15px;
+      padding: 7px 15px;
       border-radius: 30px;
-      color: #8b641b;
-      background: linear-gradient(110deg, #fff3c4, #f5d77e, #fff8d9, #d8ad4d);
+      color: #76551b;
+      background: linear-gradient(
+        110deg,
+        #f8e7ae,
+        #fff5d6,
+        #d6ad50,
+        #fff0bd
+      );
       background-size: 250% 100%;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 1.5px;
-      box-shadow: 0 4px 18px #d5ad5030;
-      animation: premium-shine 4s linear infinite;
+      box-shadow: 0 4px 18px #d6ad5030;
+      animation: gold-shine 5s linear infinite;
     }
 
-    @keyframes premium-shine {
-      0% { background-position: 100% 0; }
-      100% { background-position: -150% 0; }
+    @keyframes gold-shine {
+      from { background-position: 100% 0; }
+      to { background-position: -150% 0; }
     }
 
-    .member-panel {
-      margin: 28px 0;
-      padding: 25px;
-      border: 1px solid #eadfca;
-      border-radius: 22px;
-      background: linear-gradient(145deg, #fffdf8, #fff8e9);
-      box-shadow: 0 12px 35px #7b603015;
+    .premium-panel {
+      margin: 24px 0;
+      padding: 22px;
+      border: 1px solid #e7d29b;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #fffdf7, #fff8e8);
+      box-shadow: 0 8px 28px #b18a3920;
     }
 
-    .member-panel h2 {
-      margin: 12px 0 8px;
+    .premium-panel h2 {
+      margin: 12px 0 7px;
     }
 
-    .member-form {
+    .premium-form {
       display: flex;
-      flex-wrap: wrap;
       gap: 10px;
-      margin-top: 20px;
+      flex-wrap: wrap;
+      margin-top: 16px;
     }
 
-    .member-form input {
+    .premium-form input {
       flex: 1;
       min-width: 180px;
-      padding: 13px 16px;
-      border: 1px solid #e5d8bd;
+      padding: 13px 15px;
+      border: 1px solid #dfc987;
       border-radius: 12px;
-      outline: none;
       background: white;
+      outline: none;
       font: inherit;
     }
 
-    .member-form button,
-    .member-logout {
+    .premium-form button,
+    .premium-logout {
       padding: 12px 18px;
-      border: 0;
+      border: 1px solid #d6b45f;
       border-radius: 12px;
+      background: linear-gradient(120deg, #f4dfa0, #fff3c9, #d8b35c);
+      color: #634819;
+      font-weight: 800;
       cursor: pointer;
       font: inherit;
-      font-weight: 700;
     }
 
-    .member-submit {
-      color: white;
-      background: #26231e;
+    .premium-form button:disabled,
+    .premium-logout:disabled {
+      opacity: .6;
+      cursor: wait;
     }
 
-    .member-logout {
-      color: #795b24;
-      background: #f3e4bd;
-      border: 1px solid #e5d09c;
-    }
-
-    .member-message {
+    .premium-message {
       margin-top: 12px;
-      font-size: 14px;
-      color: #a34b3d;
+      font-size: 13px;
     }
 
-    .member-heading-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+    /* Gold file cards */
+    #member-files .file-card {
+      border: 1px solid #e5d09a;
+      box-shadow: 0 5px 20px #b18a3910;
+      transition: border-color .25s ease, box-shadow .25s ease,
+                  transform .25s ease;
     }
 
-    [hidden] {
+    #member-files .file-card:hover {
+      border-color: #c9a448;
+      box-shadow: 0 10px 28px #b18a3930;
+    }
+
+    #member-files .download-btn {
+      background: linear-gradient(
+        120deg,
+        #d9b65f,
+        #fff0b8,
+        #c49a3e
+      );
+      color: #624719;
+      border: 1px solid #c7a34f;
+      box-shadow: 0 4px 12px #b18a3925;
+    }
+
+    #member-files .download-btn:hover {
+      filter: brightness(1.04);
+    }
+
+    #member-dashboard[hidden],
+    #member-login[hidden] {
       display: none !important;
     }
 
-    @media (max-width: 480px) {
-      .member-form {
-        flex-direction: column;
-      }
-
-      .member-form button {
-        width: 100%;
-      }
+    .premium-heading-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
@@ -123,18 +146,22 @@
   </header>
 
   <main class="shell">
+
+    <!-- HERO giống Public -->
     <section class="hero">
       <div class="hero-copy">
-        <div class="premium-label">✦ MOCHY PREMIUM ✦</div>
+        <div class="eyebrow">
+          <span class="premium-label">✦ PREMIUM MEMBER ✦</span>
+        </div>
 
-        <h1>Không gian dành riêng cho thành viên.</h1>
+        <h1>Kho tàng dành riêng cho bạn.</h1>
 
         <p class="hero-sub">
-          Đăng nhập để truy cập kho tài liệu và tệp riêng của MOCHY.
+          Khám phá những tài nguyên đặc biệt trong không gian MOCHY Premium.
         </p>
       </div>
 
-      <div class="hero-art" aria-hidden="true">
+      <div class="hero-art">
         <div class="sun"></div>
         <div class="leaves"></div>
         <div class="mug">
@@ -145,58 +172,36 @@
       </div>
     </section>
 
-    <section id="member-login" class="member-panel">
-      <div class="premium-label">✦ MEMBER ACCESS ✦</div>
-      <h2>Chào mừng trở lại</h2>
-      <p>Nhập mã thành viên để mở khóa kho Premium.</p>
+    <!-- LOGIN -->
+    <section id="member-login" class="premium-panel">
+      <span class="premium-label">✦ MEMBER ACCESS ✦</span>
 
-      <form id="member-form" class="member-form">
+      <h2>Đăng nhập Premium</h2>
+      <p>Nhập mã thành viên để truy cập kho tệp.</p>
+
+      <form id="member-form" class="premium-form">
         <input
           id="member-code"
           type="password"
-          placeholder="Nhập mã thành viên..."
+          placeholder="Mã thành viên..."
           autocomplete="current-password"
           required
         >
 
-        <button class="member-submit" type="submit">
+        <button type="submit" id="member-submit">
           Đăng nhập
         </button>
 
-        <button
-          class="member-logout"
-          id="member-logout-login"
-          type="button"
-        >
+        <button type="button" id="member-logout-login">
           Đăng xuất
         </button>
       </form>
 
-      <p id="member-message" class="member-message" aria-live="polite"></p>
+      <p id="member-message" class="premium-message"></p>
     </section>
 
+    <!-- DASHBOARD -->
     <section id="member-dashboard" hidden>
-      <div class="category-row">
-        <button class="chip active" data-category="all">Tất cả</button>
-        <button class="chip" data-category="Ứng dụng">Ứng dụng</button>
-        <button class="chip" data-category="Game">Game</button>
-        <button class="chip" data-category="Tài liệu">Tài liệu</button>
-        <button class="chip" data-category="Khác">Khác</button>
-      </div>
-
-      <div class="section-heading">
-        <div>
-          <div class="premium-label">✦ PREMIUM LIBRARY ✦</div>
-          <h2>Kho thành viên</h2>
-          <p id="count">Đang tải...</p>
-        </div>
-
-        <div class="member-heading-actions">
-          <button id="member-logout" class="member-logout" type="button">
-            Đăng xuất
-          </button>
-        </div>
-      </div>
 
       <div class="searchbox">
         <input
@@ -207,8 +212,35 @@
         >
       </div>
 
+      <div class="category-row">
+        <button class="chip active" data-category="all">Tất cả</button>
+        <button class="chip" data-category="Ứng dụng">Ứng dụng</button>
+        <button class="chip" data-category="Game">Game</button>
+        <button class="chip" data-category="Tài liệu">Tài liệu</button>
+        <button class="chip" data-category="Khác">Khác</button>
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <span class="premium-label">✦ PREMIUM LIBRARY ✦</span>
+          <h2>Kho tài nguyên</h2>
+          <p id="count">Đang tải...</p>
+        </div>
+
+        <div class="premium-heading-actions">
+          <button
+            type="button"
+            id="member-logout"
+            class="premium-logout"
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
       <div id="member-files" class="file-grid"></div>
     </section>
+
   </main>
 
   <footer class="footer">
