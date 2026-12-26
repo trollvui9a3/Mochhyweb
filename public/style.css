@@ -94,3 +94,57 @@ footer b { font-family:"Wawa","Playfair Display",serif; font-size:19px; color:#7
  .dashboard-head { align-items:flex-start; }.dashboard h1 { font-size:31px; }
 }
 @media(max-width:390px) { .file-grid { grid-template-columns:1fr; }.hero { min-height:410px; } }
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Page entrance */
+body {
+  animation: pageEnter .65s cubic-bezier(.22,1,.36,1) both;
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+/* Smooth interactions */
+button, a, .file-card, .chip {
+  transition:
+    transform .35s cubic-bezier(.22,1,.36,1),
+    opacity .35s ease,
+    background .3s ease,
+    box-shadow .35s ease;
+}
+
+button:active, .chip:active {
+  transform: scale(.96);
+}
+
+.file-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow);
+}
+
+/* Better mobile scrolling */
+body {
+  overscroll-behavior-y: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
