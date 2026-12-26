@@ -1,4 +1,6 @@
+
 const COOKIE = "mochy_session";
+const MEMBER_COOKIE = "mochy_member_session";
 const SESSION_DURATION = 8 * 60 * 60;
 
 function json(data, status = 200, headers = {}) {
@@ -12,11 +14,16 @@ function json(data, status = 200, headers = {}) {
 }
 
 function safeEqual(a, b) {
+  a = String(a);
+  b = String(b);
+
   if (a.length !== b.length) return false;
+
   let result = 0;
   for (let i = 0; i < a.length; i++) {
     result |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
+
   return result === 0;
 }
 
@@ -26,7 +33,7 @@ async function sign(value, secret) {
     new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
-    ["sign", "verify"]
+    ["sign"]
   );
 
   const signature = await crypto.subtle.sign(
@@ -38,19 +45,29 @@ async function sign(value, secret) {
   return btoa(String.fromCharCode(...new Uint8Array(signature)));
 }
 
-async function createSession(env) {
-  const expires = Math.floor(Date.now() / 1000) + SESSION_DURATION;
-  const payload = btoa(JSON.stringify({ admin: true, expires }));
-  const signature = await sign(payload, env.SESSION_SECRET);
+async function createSession(env, role = "admin") {
+  if (!env.SESSION_SECRET) {
+    throw new Error("Thiếu SESSION_SECRET.");
+  }
 
-  return `${COOKIE}=${payload}.${signature}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DURATION}`;
+  const expires = Math.floor(Date.now() / 1000) + SESSION_DURATION;
+  const payload = btoa(JSON.stringify({ role, expires }));
+  const signature = await sign(payload, env.SESSION_SECRET);
+  const cookieName = role === "admin" ? COOKIE : MEMBER_COOKIE;
+
+  return `${cookieName}=${payload}.${signature}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DURATION}`;
 }
 
-async function isAdmin(request, env) {
-  const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/mochy_session=([^;]+)/);
+async function checkSession(request, env, role) {
+  if (!env.SESSION_SECRET) return false;
 
-  if (!match || !env.SESSION_SECRET) return false;
+  const cookieName = role === "admin" ? COOKIE : MEMBER_COOKIE;
+  const cookie = request.headers.get("Cookie") || "";
+  const match = cookie.match(
+    new RegExp(`(?:^|;\\s*)${cookieName}=([^;]+)`)
+  );
+
+  if (!match) return false;
 
   const parts = match[1].split(".");
   if (parts.length !== 2) return false;
@@ -72,11 +89,25 @@ async function isAdmin(request, env) {
     );
 
     const data = JSON.parse(atob(parts[0]));
-    return valid && data.admin === true &&
+
+    return valid &&
+      data.role === role &&
       data.expires > Math.floor(Date.now() / 1000);
   } catch {
     return false;
   }
+}
+
+function clearCookie(name) {
+  return `${name}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
+async function isAdmin(request, env) {
+  return checkSession(request, env, "admin");
+}
+
+async function isMember(request, env) {
+  return checkSession(request, env, "member");
 }
 
 function cleanFile(row) {
@@ -95,19 +126,18 @@ function cleanFile(row) {
 
 async function getFile(env, id) {
   return env.DB.prepare("SELECT * FROM files WHERE id = ?")
-    .bind(id).first();
+    .bind(id)
+    .first();
 }
 
-async function redirectFile(env, id, internal = false) {
+async function redirectFile(env, id, visibility) {
   const file = await getFile(env, id);
 
-  if (!file || (internal && file.visibility !== "internal") ||
-      (!internal && file.visibility !== "public")) {
+  if (!file || file.visibility !== visibility) {
     return new Response("Không tìm thấy tệp.", { status: 404 });
   }
 
-  if (!file.externalUrl ||
-      !/^https?:\/\//i.test(file.externalUrl)) {
+  if (!file.externalUrl || !/^https?:\/\//i.test(file.externalUrl)) {
     return new Response("Tệp này chưa có liên kết tải.", { status: 404 });
   }
 
@@ -121,6 +151,7 @@ export default {
     const method = request.method;
 
     try {
+      // PUBLIC FILES
       if (path === "/api/files" && method === "GET") {
         const result = await env.DB.prepare(
           "SELECT * FROM files WHERE visibility = 'public' ORDER BY createdAt DESC"
@@ -129,18 +160,21 @@ export default {
         return json(result.results.map(cleanFile));
       }
 
+      // ADMIN LOGIN
       if (path === "/api/login" && method === "POST") {
         const body = await request.json();
 
-        if (!env.MOCHY_ADMIN_TOKEN ||
-            !safeEqual(String(body.token || ""), env.MOCHY_ADMIN_TOKEN)) {
+        if (
+          !env.MOCHY_ADMIN_TOKEN ||
+          !safeEqual(String(body.token || ""), env.MOCHY_ADMIN_TOKEN)
+        ) {
           return json({ error: "Mật khẩu không đúng." }, 401);
         }
 
         return json(
           { success: true },
           200,
-          { "Set-Cookie": await createSession(env) }
+          { "Set-Cookie": await createSession(env, "admin") }
         );
       }
 
@@ -148,7 +182,7 @@ export default {
         return json(
           { success: true },
           200,
-          { "Set-Cookie": `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0` }
+          { "Set-Cookie": clearCookie(COOKIE) }
         );
       }
 
@@ -156,6 +190,49 @@ export default {
         return json({ admin: await isAdmin(request, env) });
       }
 
+      // MEMBER LOGIN
+      if (path === "/api/member/login" && method === "POST") {
+        const body = await request.json();
+
+        if (
+          !env.MOCHY_MEMBER_CODE ||
+          !safeEqual(String(body.code || ""), env.MOCHY_MEMBER_CODE)
+        ) {
+          return json({ error: "Mã mở khóa không đúng." }, 401);
+        }
+
+        return json(
+          { success: true },
+          200,
+          { "Set-Cookie": await createSession(env, "member") }
+        );
+      }
+
+      if (path === "/api/member/logout" && method === "POST") {
+        return json(
+          { success: true },
+          200,
+          { "Set-Cookie": clearCookie(MEMBER_COOKIE) }
+        );
+      }
+
+      if (path === "/api/member/me" && method === "GET") {
+        return json({ member: await isMember(request, env) });
+      }
+
+      if (path === "/api/member/files" && method === "GET") {
+        if (!await isMember(request, env)) {
+          return json({ error: "Hãy mở khóa khu Members." }, 401);
+        }
+
+        const result = await env.DB.prepare(
+          "SELECT * FROM files WHERE visibility = 'members' ORDER BY createdAt DESC"
+        ).all();
+
+        return json(result.results.map(cleanFile));
+      }
+
+      // ADMIN FILE MANAGEMENT
       if (path === "/api/admin/files" && method === "GET") {
         if (!await isAdmin(request, env)) {
           return json({ error: "Không có quyền." }, 401);
@@ -192,7 +269,9 @@ export default {
         const visibility = String(form.get("visibility") || "public");
         const externalUrl = String(form.get("externalUrl") || "").trim();
 
-        if (!title) return json({ error: "Thiếu tên tệp." }, 400);
+        if (!title) {
+          return json({ error: "Thiếu tên tệp." }, 400);
+        }
 
         if (!/^https?:\/\//i.test(externalUrl)) {
           return json({
@@ -200,7 +279,7 @@ export default {
           }, 400);
         }
 
-        if (!["public", "internal"].includes(visibility)) {
+        if (!["public", "members", "internal"].includes(visibility)) {
           return json({ error: "Phân loại không hợp lệ." }, 400);
         }
 
@@ -228,37 +307,59 @@ export default {
         const id = path.split("/").pop();
 
         await env.DB.prepare("DELETE FROM files WHERE id = ?")
-          .bind(id).run();
+          .bind(id)
+          .run();
 
         return json({ success: true });
       }
 
+      // PUBLIC DOWNLOAD
       if (path.startsWith("/download/") && method === "GET") {
-        return redirectFile(env, path.split("/").pop());
+        return redirectFile(env, path.split("/").pop(), "public");
       }
 
       if (path.startsWith("/go/") && method === "GET") {
-        return redirectFile(env, path.split("/").pop());
+        return redirectFile(env, path.split("/").pop(), "public");
       }
 
+      // MEMBER DOWNLOAD
+      if (path.startsWith("/member-download/") && method === "GET") {
+        if (!await isMember(request, env)) {
+          return new Response("Hãy mở khóa khu Members.", { status: 401 });
+        }
+
+        return redirectFile(env, path.split("/").pop(), "members");
+      }
+
+      // INTERNAL DOWNLOAD
       if (path.startsWith("/internal-download/") && method === "GET") {
         if (!await isAdmin(request, env)) {
           return new Response("Không có quyền.", { status: 401 });
         }
 
-        return redirectFile(env, path.split("/").pop(), true);
+        return redirectFile(env, path.split("/").pop(), "internal");
       }
 
+      // PAGES
       if (path === "/internal") {
-          return env.ASSETS.fetch(
-            new Request(new URL("/internal.html", request.url))
-  );
-}
+        return env.ASSETS.fetch(
+          new Request(new URL("/internal.html", request.url))
+        );
+      }
+
+      if (path === "/members") {
+        return env.ASSETS.fetch(
+          new Request(new URL("/members.html", request.url))
+        );
+      }
 
       return env.ASSETS.fetch(request);
 
-       } catch (error) {
-         return json({ error: "Lỗi máy chủ.", detail: error.message }, 500);
-}
-}
+    } catch (error) {
+      return json({
+        error: "Lỗi máy chủ.",
+        detail: error.message
+      }, 500);
+    }
+  }
 };
