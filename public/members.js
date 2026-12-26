@@ -3,6 +3,7 @@ const dashboard = document.getElementById("member-dashboard");
 
 const form = document.getElementById("member-form");
 const codeInput = document.getElementById("member-code");
+const submitButton = document.getElementById("member-submit");
 const message = document.getElementById("member-message");
 
 const filesContainer = document.getElementById("member-files");
@@ -18,6 +19,25 @@ let files = [];
 let currentCategory = "all";
 let keyword = "";
 
+async function api(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || data.message || "Có lỗi xảy ra.");
+  }
+
+  return data;
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -29,15 +49,14 @@ function escapeHtml(value) {
 }
 
 function formatSize(size) {
-  const number = Number(size);
+  const n = Number(size);
 
-  if (!number || number <= 0) return "";
+  if (!n || n <= 0) return "";
+  if (n < 1024) return n + " B";
+  if (n < 1024 ** 2) return (n / 1024).toFixed(1) + " KB";
+  if (n < 1024 ** 3) return (n / 1024 ** 2).toFixed(1) + " MB";
 
-  if (number < 1024) return number + " B";
-  if (number < 1024 ** 2) return (number / 1024).toFixed(1) + " KB";
-  if (number < 1024 ** 3) return (number / 1024 ** 2).toFixed(1) + " MB";
-
-  return (number / 1024 ** 3).toFixed(2) + " GB";
+  return (n / 1024 ** 3).toFixed(2) + " GB";
 }
 
 function showLogin() {
@@ -45,7 +64,6 @@ function showLogin() {
   dashboard.hidden = true;
   files = [];
   filesContainer.innerHTML = "";
-  countElement.textContent = "0 tệp";
 }
 
 function showDashboard() {
@@ -53,34 +71,9 @@ function showDashboard() {
   dashboard.hidden = false;
 }
 
-function setMessage(text, isError = true) {
+function setMessage(text, error = true) {
   message.textContent = text;
-  message.style.color = isError ? "#a34b3d" : "#43845c";
-}
-
-async function api(url, options = {}) {
-  const response = await fetch(url, {
-    credentials: "same-origin",
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers
-    }
-  });
-
-  let data = {};
-
-  try {
-    data = await response.json();
-  } catch {
-    data = {};
-  }
-
-  if (!response.ok) {
-    throw new Error(data.error || data.message || "Có lỗi xảy ra.");
-  }
-
-  return data;
+  message.style.color = error ? "#a34b3d" : "#43845c";
 }
 
 async function loadFiles() {
@@ -93,10 +86,8 @@ async function loadFiles() {
 
     renderFiles();
   } catch (error) {
-    countElement.textContent = "Không thể tải danh sách tệp.";
-    filesContainer.innerHTML = `
-      <p>${escapeHtml(error.message)}</p>
-    `;
+    countElement.textContent = "Không tải được tệp";
+    filesContainer.textContent = error.message;
   }
 }
 
@@ -105,7 +96,8 @@ function renderFiles() {
     const category = file.category || "Khác";
 
     const matchCategory =
-      currentCategory === "all" || category === currentCategory;
+      currentCategory === "all" ||
+      category === currentCategory;
 
     const text = [
       file.name,
@@ -113,25 +105,21 @@ function renderFiles() {
       file.category
     ].join(" ").toLowerCase();
 
-    const matchKeyword = text.includes(keyword);
-
-    return matchCategory && matchKeyword;
+    return matchCategory && text.includes(keyword);
   });
 
   countElement.textContent = `${filtered.length} tệp`;
 
   if (!filtered.length) {
-    filesContainer.innerHTML = `
-      <p>Không tìm thấy tệp phù hợp.</p>
-    `;
+    filesContainer.innerHTML = "<p>Không tìm thấy tệp phù hợp.</p>";
     return;
   }
 
   filesContainer.innerHTML = filtered.map(file => {
     const name = escapeHtml(file.name || "Tệp không tên");
     const category = escapeHtml(file.category || "Khác");
-    const size = formatSize(file.size);
     const description = escapeHtml(file.description || "");
+    const size = formatSize(file.size);
 
     return `
       <article class="file-card">
@@ -156,27 +144,12 @@ function renderFiles() {
   }).join("");
 }
 
-async function checkSession() {
-  try {
-    await api("/api/member/me");
-    showDashboard();
-    await loadFiles();
-  } catch {
-    showLogin();
-  }
-}
-
 form.addEventListener("submit", async event => {
   event.preventDefault();
 
   const code = codeInput.value.trim();
 
-  if (!code) {
-    setMessage("Vui lòng nhập mã thành viên.");
-    return;
-  }
-
-  const submitButton = form.querySelector(".member-submit");
+  if (!code) return;
 
   submitButton.disabled = true;
   submitButton.textContent = "Đang đăng nhập...";
@@ -189,19 +162,20 @@ form.addEventListener("submit", async event => {
     });
 
     codeInput.value = "";
-    currentCategory = "all";
     keyword = "";
+    currentCategory = "all";
     searchInput.value = "";
 
-    document.querySelectorAll(".chip").forEach(button => {
-      button.classList.toggle(
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.classList.toggle(
         "active",
-        button.dataset.category === "all"
+        chip.dataset.category === "all"
       );
     });
 
     showDashboard();
     await loadFiles();
+
   } catch (error) {
     setMessage(error.message);
   } finally {
@@ -220,22 +194,21 @@ async function logout() {
       method: "POST",
       body: JSON.stringify({})
     });
+
+    showLogin();
+    setMessage("Đã đăng xuất.", false);
+
   } catch (error) {
     setMessage(error.message);
   } finally {
     logoutButtons.forEach(button => {
       if (button) button.disabled = false;
     });
-
-    showLogin();
-    setMessage("Đã đăng xuất.", false);
   }
 }
 
 logoutButtons.forEach(button => {
-  if (button) {
-    button.addEventListener("click", logout);
-  }
+  button?.addEventListener("click", logout);
 });
 
 searchInput.addEventListener("input", event => {
@@ -254,5 +227,15 @@ document.querySelectorAll(".chip").forEach(button => {
     renderFiles();
   });
 });
+
+async function checkSession() {
+  try {
+    await api("/api/member/me");
+    showDashboard();
+    await loadFiles();
+  } catch {
+    showLogin();
+  }
+}
 
 checkSession();
